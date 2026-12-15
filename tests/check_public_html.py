@@ -14,7 +14,7 @@ LOOSE_SCRIPT = ("identity.netlify.com", "/cdn-cgi/", "unpkg.com")
 
 class Sweep(HTMLParser):
     def __init__(self):
-        super().__init__(); self.hrefs = []; self.scripts = []; self.link_keys = set(); self.in_script = False; self.js = ""
+        super().__init__(); self.hrefs = []; self.scripts = []; self.link_keys = set(); self.in_script = False; self.js = ""; self.imgs = []
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if tag == "a" and a.get("href"): self.hrefs.append(a["href"])
@@ -22,6 +22,7 @@ class Sweep(HTMLParser):
             self.in_script = True
             if a.get("src"): self.scripts.append(a["src"])
         if a.get("data-member-link"): self.link_keys.add(a["data-member-link"])
+        if tag == "img" and a.get("src"): self.imgs.append(a["src"])
     def handle_endtag(self, tag):
         if tag == "script": self.in_script = False
     def handle_data(self, d):
@@ -36,6 +37,13 @@ for page in PAGES:
     for s in p.scripts:
         if any(x in s for x in LOOSE_SCRIPT):
             fails.append(f"{page}: loose/unused third-party script: {s}")
+    # every local <img src> must resolve to a real file (a typo'd path is a broken picture on the live page)
+    for src in p.imgs:
+        if src.startswith(("http:", "https:", "data:", "//")) or not src: continue
+        f = os.path.normpath(os.path.join(ROOT, os.path.dirname(page), src.split("?")[0]))
+        if not os.path.isfile(f): fails.append(f"{page}: <img> points at a missing file: {src}")
+    if page == "back-in-time/index.html" and "../images/gallery/bit-christmas-concert.jpg" not in p.imgs:
+        fails.append(f"{page}: gallery is missing the Christmas concert photo")
     # parity: every data-member-link key in the HTML must be consumed by a loadLinks() in that page's JS,
     # and a page with keys must define loadLinks at all.
     if p.link_keys:
