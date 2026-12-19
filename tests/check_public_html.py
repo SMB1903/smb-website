@@ -106,8 +106,28 @@ if not (nl.box_in_layout and nl.box_after_form and nl.form_layout_depth is not N
     fails.append("index.html: #newsletter box must sit in the contact form's column, right after the form")
 def css_rule(selector_re, prop_re):
     return re.search(selector_re + r"[^{]*\{[^}]*" + prop_re, index_src, re.I)
-if not css_rule(r"#newsletter(?=\s*\{)", r"background:\s*#E8D5A8"):
-    fails.append("index.html: #newsletter box must use the contact boxes' tan (#E8D5A8)")
+# David 2026-12-19: contact + newsletter boxes "slightly brighter so people can read it better, same feel".
+# One shared --field-bg, lighter than the old tan #E8D5A8 but still warm (not white), used by both;
+# placeholder hint text darker than the old 40% ink.
+def lum(hexs):
+    r, g, b = (int(hexs[i:i+2], 16) / 255 for i in (0, 2, 4))
+    f = lambda c: c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+fb = re.search(r"--field-bg:\s*#([0-9A-Fa-f]{6})", index_src)
+if not fb:
+    fails.append("index.html: no --field-bg colour defined")
+else:
+    v = fb.group(1)
+    if not (lum(v) > lum("E8D5A8") and int(v[4:6], 16) < int(v[0:2], 16) - 0x10):
+        fails.append(f"index.html: --field-bg #{v} must be brighter than #E8D5A8 yet still warm (blue well below red)")
+for sel in (r"#newsletter(?=\s*\{)", r"#newsletter\s+input\.form-control(?=\s*\{)", r"\.form-group\s+textarea(?=\s*\{)"):
+    if not css_rule(sel, r"background:\s*var\(--field-bg\)"):
+        fails.append(f"index.html: {sel} must use background: var(--field-bg)")
+if re.search(r"#E8D5A8", index_src[:index_src.find("</style>")]) and re.search(r"(\.form-group|#newsletter)[^{]*\{[^}]*#E8D5A8", index_src):
+    fails.append("index.html: contact/newsletter CSS still uses the old tan #E8D5A8")
+for m in re.finditer(r"placeholder[^{]*\{[^}]*rgba\(61,\s*0,\s*0,\s*([0-9.]+)\)", index_src):
+    if float(m.group(1)) < 0.55:
+        fails.append(f"index.html: placeholder text too faint (alpha {m.group(1)}; need >= 0.55)")
 if not css_rule(r"#newsletter\s+h1", r"text-transform:\s*uppercase"):
     fails.append("index.html: newsletter heading must be uppercase like the contact labels")
 if not css_rule(r"#newsletter\s+[^{]*\[type=.?submit.?\]", r"background:\s*linear-gradient\(135deg,\s*var\(--gold\)"):
@@ -122,6 +142,15 @@ for src, form_id, boxed in nl.embeds:
 # dark maroon (#3D0000) — so the box must never fall back to var(--cream) or the text vanishes.
 if "var(--cream)" in getattr(nl, "box_style", "") or re.search(r"#newsletter\s*\{[^}]*background:\s*var\(--cream\)", index_src):
     fails.append("index.html: #newsletter box must not use var(--cream) (dark maroon); EmailOctopus text is dark")
+# reCAPTCHA is on (David 2026-12-19) and EmailOctopus hides Google's badge, so Google's terms require
+# the standard notice with links to Google's Privacy Policy and Terms, directly after the box.
+notice = re.search(r'<div id="newsletter">.*?</div>\s*(?:<!--.*?-->\s*)?<p[^>]*id="recaptcha-notice"[^>]*>(.*?)</p>', index_src, re.S)
+if not notice:
+    fails.append("index.html: no #recaptcha-notice paragraph directly under the #newsletter box")
+else:
+    t = notice.group(1)
+    if "protected by reCAPTCHA" not in t or "https://policies.google.com/privacy" not in t or "https://policies.google.com/terms" not in t:
+        fails.append("index.html: #recaptcha-notice must say 'protected by reCAPTCHA' and link Google's privacy + terms pages")
 if "newsletter" in nl.form_inputs:
     fails.append("index.html: contact form still has the old Formspree newsletter checkbox")
 if not nl.form_inputs or "email" not in nl.form_inputs:

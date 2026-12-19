@@ -46,6 +46,7 @@
     --cream: #3D0000;
     --cream-dim: #6B3333;
     --white: #2A0000;
+    --field-bg: #F3E7C8;   /* contact + newsletter boxes (was #E8D5A8; brightened 2026-12-19 for readability) */
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -597,18 +598,18 @@
   #contact { background: var(--dark2); }
   /* Newsletter (EmailOctopus form) — dressed to match the contact form beside it.
      EmailOctopus injects its own styles, hence !important. Never var(--cream): it is dark maroon here. */
-  #newsletter { background: #E8D5A8; border: 1px solid #C9A84C; color: #3D0000; padding: 1.25rem 1.2rem 0.75rem; margin-top: 2rem; }
+  #newsletter { background: var(--field-bg); border: 1px solid #C9A84C; color: #3D0000; padding: 1.25rem 1.2rem 0.75rem; margin-top: 2rem; }
   #newsletter h1, #newsletter h1 * {
     font-family: 'Raleway', sans-serif !important; font-size: 0.65rem !important; font-weight: 500 !important;
     letter-spacing: 0.25em !important; text-transform: uppercase !important; color: var(--gold-dim) !important;
     line-height: 1.6 !important; margin: 0 !important;
   }
   #newsletter input.form-control {
-    background: #E8D5A8 !important; border: 1px solid #C9A84C !important; border-radius: 0 !important;
+    background: var(--field-bg) !important; border: 1px solid #C9A84C !important; border-radius: 0 !important;
     color: #3D0000 !important; padding: 0.85rem 1rem !important; height: auto !important; box-shadow: none !important;
     font-family: 'Raleway', sans-serif !important; font-size: 0.9rem !important; font-weight: 300 !important;
   }
-  #newsletter input.form-control::placeholder { color: rgba(61,0,0,0.4) !important; }
+  #newsletter input.form-control::placeholder { color: rgba(61,0,0,0.6) !important; }
   #newsletter input.form-control:focus { border-color: #8B2020 !important; }
   #newsletter input[type="submit"], #newsletter button[type="submit"] {
     background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dim) 100%) !important; color: var(--black) !important;
@@ -637,7 +638,7 @@
     display: flex;
     gap: 1.2rem;
     align-items: flex-start;
-    background: #E8D5A8;
+    background: var(--field-bg);
     border: 1px solid rgba(201,168,76,0.4);
     padding: 1rem 1.2rem;
   }
@@ -691,7 +692,7 @@
   .form-group input,
   .form-group select,
   .form-group textarea {
-    background: #E8D5A8;
+    background: var(--field-bg);
     border: 1px solid #C9A84C;
     color: #3D0000;
     padding: 0.85rem 1rem;
@@ -705,10 +706,10 @@
 
   .form-group input::placeholder,
   .form-group textarea::placeholder {
-    color: rgba(61,0,0,0.4);
+    color: rgba(61,0,0,0.6);
   }
 
-  .form-group select option { background: #E8D5A8; color: #3D0000; }
+  .form-group select option { background: var(--field-bg); color: #3D0000; }
 
   .form-group input:focus,
   .form-group select:focus,
@@ -2081,10 +2082,12 @@
           <button type="submit" class="btn btn-primary" style="width:100%; margin-top:0.5rem;">Send Message</button>
         </form>
 
-        <!-- Newsletter sign-up: EmailOctopus form (list managed in the band's EmailOctopus account; double opt-in on). Embed exactly once. Styled in CSS under "Newsletter". -->
+        <!-- Newsletter sign-up: EmailOctopus form (list managed in the band's EmailOctopus account; double opt-in off, hidden reCAPTCHA on). Embed exactly once. Styled in CSS under "Newsletter". -->
         <div id="newsletter">
           <script async src="https://eomail5.com/form/44091ea8-fbe3-11f1-9bcc-4dd05d4f9e50.js" data-form="44091ea8-fbe3-11f1-9bcc-4dd05d4f9e50"></script>
         </div>
+        <!-- Required by Google's terms because the reCAPTCHA badge is hidden on the form -->
+        <p id="recaptcha-notice" style="margin-top:0.6rem; font-family:'Raleway', sans-serif; font-size:0.7rem; line-height:1.6; color:var(--cream-dim);">This site is protected by reCAPTCHA and the Google <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" style="color:var(--gold-dim); text-decoration:underline;">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener" style="color:var(--gold-dim); text-decoration:underline;">Terms of Service</a> apply.</p>
 
       </div>
     </div>
