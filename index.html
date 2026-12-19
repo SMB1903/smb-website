@@ -595,6 +595,9 @@
 
   /* ── CONTACT ── */
   #contact { background: var(--dark2); }
+  /* Newsletter (EmailOctopus) Subscribe button: dark red instead of EmailOctopus purple */
+  #newsletter input[type="submit"], #newsletter button[type="submit"] { background: #8B0000 !important; border-color: #8B0000 !important; color: #FFFFFF !important; }
+  #newsletter input[type="submit"]:hover, #newsletter button[type="submit"]:hover { background: #A30F1F !important; border-color: #A30F1F !important; }
 
   .contact-layout {
     display: grid;
@@ -2016,11 +2019,6 @@
 
         <img src="images/smb-logo.png" alt="Saint Mary's Band" style="display:block; margin: 0 auto; height:180px; width:auto; background: #ffffff; border-radius: 50%;">
 
-        <!-- Newsletter sign-up: EmailOctopus form (list managed in the band's EmailOctopus account; double opt-in on). Embed exactly once. -->
-        <div id="newsletter" style="margin-top:2.5rem; background:#FFFFFF; color:#3D0000; border:1px solid rgba(201,168,76,0.5); padding:1.25rem 1rem;">
-          <script async src="https://eomail5.com/form/44091ea8-fbe3-11f1-9bcc-4dd05d4f9e50.js" data-form="44091ea8-fbe3-11f1-9bcc-4dd05d4f9e50"></script>
-        </div>
-
       </div>
 
       <div style="opacity:1;transform:none;">
@@ -2063,6 +2061,11 @@
         </form>
 
       </div>
+    </div>
+
+    <!-- Newsletter sign-up: EmailOctopus form (list managed in the band's EmailOctopus account; double opt-in on). Embed exactly once. -->
+    <div id="newsletter" style="max-width:560px; margin:4rem auto 0; background:#FFFFFF; color:#3D0000; border:1px solid rgba(201,168,76,0.5); padding:1.25rem 1rem;">
+      <script async src="https://eomail5.com/form/44091ea8-fbe3-11f1-9bcc-4dd05d4f9e50.js" data-form="44091ea8-fbe3-11f1-9bcc-4dd05d4f9e50"></script>
     </div>
   </div>
 </section>

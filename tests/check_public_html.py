@@ -74,9 +74,14 @@ EO_FORM = "44091ea8-fbe3-11f1-9bcc-4dd05d4f9e50"
 class Newsletter(HTMLParser):
     def __init__(self):
         super().__init__(); self.box_depth = 0; self.embeds = []; self.form_inputs = []; self.in_form = False
+        self.layout_depth = 0; self.layout_seen = False; self.box_in_layout = None; self.box_after_layout = None
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
-        if tag == "div" and a.get("id") == "newsletter": self.box_style = (a.get("style") or "").replace(" ", "").lower()
+        if tag == "div" and (self.layout_depth or "contact-layout" in (a.get("class") or "")):
+            self.layout_depth += 1; self.layout_seen = True
+        if tag == "div" and a.get("id") == "newsletter":
+            self.box_style = (a.get("style") or "").replace(" ", "").lower()
+            self.box_in_layout = self.layout_depth > 0; self.box_after_layout = self.layout_seen
         if tag == "div" and (self.box_depth or a.get("id") == "newsletter"): self.box_depth += 1
         if tag == "script" and "eomail" in (a.get("src") or ""):
             self.embeds.append((a.get("src"), a.get("data-form"), self.box_depth > 0))
@@ -85,7 +90,17 @@ class Newsletter(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "form": self.in_form = False
         if tag == "div" and self.box_depth: self.box_depth -= 1
-nl = Newsletter(); nl.feed(open(os.path.join(ROOT, "index.html"), encoding="utf-8").read())
+        if tag == "div" and self.layout_depth: self.layout_depth -= 1
+index_src = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+nl = Newsletter(); nl.feed(index_src)
+# David 2026-12-19: box sits centred BELOW the two Contact Us columns (not inside the left column),
+# and its Subscribe button is dark red (overriding EmailOctopus's purple).
+if nl.box_in_layout or not nl.box_after_layout:
+    fails.append("index.html: #newsletter box must sit after (below) the .contact-layout columns, not inside them")
+if "margin:" not in getattr(nl, "box_style", "") or "auto" not in getattr(nl, "box_style", "") or "max-width" not in getattr(nl, "box_style", ""):
+    fails.append("index.html: #newsletter box must be centred (max-width + auto side margins)")
+if not re.search(r"#newsletter\s+[^{]*\[type=.?submit.?\][^{]*\{[^}]*background[^}]*#8B0000", index_src, re.I):
+    fails.append("index.html: no CSS rule making the #newsletter Subscribe button dark red (#8B0000)")
 if len(nl.embeds) != 1:
     fails.append(f"index.html: expected exactly 1 EmailOctopus embed, found {len(nl.embeds)}")
 for src, form_id, boxed in nl.embeds:
