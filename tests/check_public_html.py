@@ -138,10 +138,11 @@ else:
         fails.append(f"index.html: Directors boxes must use background: var(--field-bg), found {dbg}")
 if "#E8D5A8" in index_src.replace("(was #E8D5A8", ""):
     fails.append("index.html: the old darker tan #E8D5A8 is still used somewhere")
-# David 2026-12-19: the gold "Past Concerts" bar on all 3 band pages "a little lighter, closer to the
-# original (#C9A84C) than to the new contact boxes (--field-bg #F3E7C8)". Resting colour and the
-# mouse-out restore must agree, or the bar snaps back to the old gold after a hover.
-for page in ["index.html", "second-chance/index.html", "back-in-time/index.html"]:
+# David 2026-12-19: the gold "Past Concerts" bar "a little lighter, closer to the original (#C9A84C)
+# than to the new contact boxes (--field-bg #F3E7C8)". Asked for all 3 band pages, then David chose to
+# leave Second Chance and Back in Time as they were — so only the SMB page is held to it. Resting
+# colour and the mouse-out restore must agree, or the bar snaps back to the old gold after a hover.
+for page in ["index.html"]:
     src = open(os.path.join(ROOT, page), encoding="utf-8").read()
     m = re.search(r'<button id="past-concerts-toggle"[^>]*>', src, re.S)
     if not m:
