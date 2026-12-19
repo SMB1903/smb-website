@@ -135,8 +135,13 @@ if not css_rule(r"#newsletter\s+[^{]*\[type=.?submit.?\]", r"background:\s*linea
 if len(nl.embeds) != 1:
     fails.append(f"index.html: expected exactly 1 EmailOctopus embed, found {len(nl.embeds)}")
 for src, form_id, boxed in nl.embeds:
-    if src != f"https://eomail5.com/form/{EO_FORM}.js" or form_id != EO_FORM:
+    if not (src or "").startswith(f"https://eomail5.com/form/{EO_FORM}.js") or form_id != EO_FORM:
         fails.append(f"index.html: EmailOctopus embed points at the wrong form: {src} / {form_id}")
+    # EmailOctopus lets browsers cache the form script for 4h (max-age=14400), so a visitor kept seeing
+    # the OLD "check your inbox" text after double opt-in was turned off (reproduced 2026-12-19). A ?v=
+    # tag on our embed forces a fresh copy; bump it whenever the form is changed in EmailOctopus.
+    if not re.search(r"\.js\?v=[\w.-]+$", src or ""):
+        fails.append(f"index.html: EmailOctopus embed needs a ?v= version tag to beat the 4h cache: {src}")
     if not boxed: fails.append("index.html: EmailOctopus embed is not inside the #newsletter box")
 # EmailOctopus draws its description and thank-you text in dark ink, and this site's --cream is
 # dark maroon (#3D0000) — so the box must never fall back to var(--cream) or the text vanishes.
