@@ -74,33 +74,44 @@ EO_FORM = "44091ea8-fbe3-11f1-9bcc-4dd05d4f9e50"
 class Newsletter(HTMLParser):
     def __init__(self):
         super().__init__(); self.box_depth = 0; self.embeds = []; self.form_inputs = []; self.in_form = False
-        self.layout_depth = 0; self.layout_seen = False; self.box_in_layout = None; self.box_after_layout = None
+        self.layout_depth = 0; self.layout_seen = False; self.box_in_layout = None; self.box_after_form = None
+        self.form_closed = False; self.form_layout_depth = None; self.box_layout_depth = None
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if tag == "div" and (self.layout_depth or "contact-layout" in (a.get("class") or "")):
             self.layout_depth += 1; self.layout_seen = True
         if tag == "div" and a.get("id") == "newsletter":
             self.box_style = (a.get("style") or "").replace(" ", "").lower()
-            self.box_in_layout = self.layout_depth > 0; self.box_after_layout = self.layout_seen
+            self.box_in_layout = self.layout_depth > 0; self.box_after_form = self.form_closed
+            self.box_layout_depth = self.layout_depth
         if tag == "div" and (self.box_depth or a.get("id") == "newsletter"): self.box_depth += 1
         if tag == "script" and "eomail" in (a.get("src") or ""):
             self.embeds.append((a.get("src"), a.get("data-form"), self.box_depth > 0))
-        if tag == "form" and "contact-form" in (a.get("class") or ""): self.in_form = True
+        if tag == "form" and "contact-form" in (a.get("class") or ""):
+            self.in_form = True; self.form_layout_depth = self.layout_depth
         if tag == "input" and self.in_form: self.form_inputs.append(a.get("name"))
     def handle_endtag(self, tag):
-        if tag == "form": self.in_form = False
+        if tag == "form" and self.in_form: self.in_form = False; self.form_closed = True
         if tag == "div" and self.box_depth: self.box_depth -= 1
         if tag == "div" and self.layout_depth: self.layout_depth -= 1
 index_src = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
 nl = Newsletter(); nl.feed(index_src)
-# David 2026-12-19: box sits centred BELOW the two Contact Us columns (not inside the left column),
-# and its Subscribe button is dark red (overriding EmailOctopus's purple).
-if nl.box_in_layout or not nl.box_after_layout:
-    fails.append("index.html: #newsletter box must sit after (below) the .contact-layout columns, not inside them")
-if "margin:" not in getattr(nl, "box_style", "") or "auto" not in getattr(nl, "box_style", "") or "max-width" not in getattr(nl, "box_style", ""):
-    fails.append("index.html: #newsletter box must be centred (max-width + auto side margins)")
-if not re.search(r"#newsletter\s+[^{]*\[type=.?submit.?\][^{]*\{[^}]*background[^}]*#8B0000", index_src, re.I):
-    fails.append("index.html: no CSS rule making the #newsletter Subscribe button dark red (#8B0000)")
+# David 2026-12-19 (supersedes "centred on the page" + "#8B0000 button" from earlier the same day):
+# box sits in the RIGHT column directly under the Send Message button (same column as the contact
+# form), and matches the contact form's look: tan #E8D5A8 boxes, small uppercase spaced heading,
+# Subscribe button styled like Send Message.
+# (the box is itself a <div>, so its counted depth already includes itself: +1 vs the form)
+if not (nl.box_in_layout and nl.box_after_form and nl.form_layout_depth is not None
+        and nl.box_layout_depth == nl.form_layout_depth + 1):
+    fails.append("index.html: #newsletter box must sit in the contact form's column, right after the form")
+def css_rule(selector_re, prop_re):
+    return re.search(selector_re + r"[^{]*\{[^}]*" + prop_re, index_src, re.I)
+if not css_rule(r"#newsletter(?=\s*\{)", r"background:\s*#E8D5A8"):
+    fails.append("index.html: #newsletter box must use the contact boxes' tan (#E8D5A8)")
+if not css_rule(r"#newsletter\s+h1", r"text-transform:\s*uppercase"):
+    fails.append("index.html: newsletter heading must be uppercase like the contact labels")
+if not css_rule(r"#newsletter\s+[^{]*\[type=.?submit.?\]", r"background:\s*linear-gradient\(135deg,\s*var\(--gold\)"):
+    fails.append("index.html: Subscribe button must use the Send Message (btn-primary) gradient")
 if len(nl.embeds) != 1:
     fails.append(f"index.html: expected exactly 1 EmailOctopus embed, found {len(nl.embeds)}")
 for src, form_id, boxed in nl.embeds:
@@ -108,9 +119,9 @@ for src, form_id, boxed in nl.embeds:
         fails.append(f"index.html: EmailOctopus embed points at the wrong form: {src} / {form_id}")
     if not boxed: fails.append("index.html: EmailOctopus embed is not inside the #newsletter box")
 # EmailOctopus draws its description and thank-you text in dark ink, and this site's --cream is
-# dark maroon (#3D0000) — so the box must be a literal light background or the text vanishes.
-if "background:#ffffff" not in getattr(nl, "box_style", ""):
-    fails.append("index.html: #newsletter box must have a light (#FFFFFF) background; EmailOctopus text is dark")
+# dark maroon (#3D0000) — so the box must never fall back to var(--cream) or the text vanishes.
+if "var(--cream)" in getattr(nl, "box_style", "") or re.search(r"#newsletter\s*\{[^}]*background:\s*var\(--cream\)", index_src):
+    fails.append("index.html: #newsletter box must not use var(--cream) (dark maroon); EmailOctopus text is dark")
 if "newsletter" in nl.form_inputs:
     fails.append("index.html: contact form still has the old Formspree newsletter checkbox")
 if not nl.form_inputs or "email" not in nl.form_inputs:
