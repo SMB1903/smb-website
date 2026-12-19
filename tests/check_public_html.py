@@ -128,6 +128,38 @@ if re.search(r"#E8D5A8", index_src[:index_src.find("</style>")]) and re.search(r
 for m in re.finditer(r"placeholder[^{]*\{[^}]*rgba\(61,\s*0,\s*0,\s*([0-9.]+)\)", index_src):
     if float(m.group(1)) < 0.55:
         fails.append(f"index.html: placeholder text too faint (alpha {m.group(1)}; need >= 0.55)")
+# David 2026-12-19: Directors boxes "slightly lighter" too — same shared --field-bg as the contact boxes.
+directors = re.search(r'<section id="directors">(.*?)</section>', index_src, re.S)
+if not directors:
+    fails.append("index.html: no #directors section")
+else:
+    dbg = re.findall(r"background:\s*([^;\"]+)", directors.group(1))
+    if len(dbg) < 2 or any(v.strip() != "var(--field-bg)" for v in dbg):
+        fails.append(f"index.html: Directors boxes must use background: var(--field-bg), found {dbg}")
+if "#E8D5A8" in index_src.replace("(was #E8D5A8", ""):
+    fails.append("index.html: the old darker tan #E8D5A8 is still used somewhere")
+# David 2026-12-19: the gold "Past Concerts" bar on all 3 band pages "a little lighter, closer to the
+# original (#C9A84C) than to the new contact boxes (--field-bg #F3E7C8)". Resting colour and the
+# mouse-out restore must agree, or the bar snaps back to the old gold after a hover.
+for page in ["index.html", "second-chance/index.html", "back-in-time/index.html"]:
+    src = open(os.path.join(ROOT, page), encoding="utf-8").read()
+    m = re.search(r'<button id="past-concerts-toggle"[^>]*>', src, re.S)
+    if not m:
+        fails.append(f"{page}: no past-concerts toggle"); continue
+    tag = m.group(0)
+    rest = re.search(r"background:\s*#([0-9A-Fa-f]{6})", tag)
+    out = re.search(r"onmouseout=\"this\.style\.background='#([0-9A-Fa-f]{6})'", tag)
+    if not rest or not out or rest.group(1).upper() != out.group(1).upper():
+        fails.append(f"{page}: past-concerts bar resting colour and mouse-out colour must match"); continue
+    v = rest.group(1)
+    lo, hi = lum("C9A84C"), lum("F3E7C8")
+    if not (lo < lum(v) < (lo + hi) / 2):
+        fails.append(f"{page}: past-concerts bar #{v} must be lighter than #C9A84C but closer to it than to #F3E7C8")
+# David 2026-12-19: the "Thank you! You're on our list!" message must match the box's description text
+# (Cormorant Garamond, same size and colour) instead of EmailOctopus's default Helvetica 16px.
+if not (css_rule(r"#newsletter\s+\.emailoctopus-success-message", r"font-family:\s*'Cormorant Garamond'")
+        and css_rule(r"#newsletter\s+\.emailoctopus-success-message", r"color:\s*var\(--cream-dim\)")):
+    fails.append("index.html: newsletter success message must use Cormorant Garamond in var(--cream-dim) like the description")
 if not css_rule(r"#newsletter\s+h1", r"text-transform:\s*uppercase"):
     fails.append("index.html: newsletter heading must be uppercase like the contact labels")
 if not css_rule(r"#newsletter\s+[^{]*\[type=.?submit.?\]", r"background:\s*linear-gradient\(135deg,\s*var\(--gold\)"):

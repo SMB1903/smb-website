@@ -604,6 +604,10 @@
     letter-spacing: 0.25em !important; text-transform: uppercase !important; color: var(--gold-dim) !important;
     line-height: 1.6 !important; margin: 0 !important;
   }
+  #newsletter .emailoctopus-success-message, #newsletter .emailoctopus-error-message {
+    font-family: 'Cormorant Garamond', serif !important; font-size: 0.95rem !important; font-weight: 400 !important;
+    line-height: 1.6 !important; color: var(--cream-dim) !important;
+  }
   #newsletter input.form-control {
     background: var(--field-bg) !important; border: 1px solid #C9A84C !important; border-radius: 0 !important;
     color: #3D0000 !important; padding: 0.85rem 1rem !important; height: auto !important; box-shadow: none !important;
@@ -1281,7 +1285,7 @@
     <div id="past-concerts-wrap" style="max-width:800px; margin:3rem auto 0; display:none;">
       <button id="past-concerts-toggle" onclick="togglePastConcerts()" style="
         width:100%;
-        background: #C9A84C;
+        background: #D3B86B;
         border: 1px solid #A8882A;
         color: #3D0000;
         font-family:'Raleway',sans-serif;
@@ -1294,7 +1298,7 @@
         align-items:center;
         justify-content:space-between;
         transition: background 0.3s;
-      " onmouseover="this.style.background='#B8962A'" onmouseout="this.style.background='#C9A84C'">
+      " onmouseover="this.style.background='#B8962A'" onmouseout="this.style.background='#D3B86B'">
         <span style="display:flex; flex-direction:column; align-items:flex-start; gap:0.15rem;"><span style="font-size:0.65rem; letter-spacing:0.35em; color:#3D0000; font-weight:300;">ARCHIVE</span><span>&#9679; Past Concerts</span></span>
         <span id="past-concerts-arrow" style="font-size:1.1rem; transition:transform 0.3s;">&#9660;</span>
       </button>
@@ -1919,7 +1923,7 @@
     <h2 class="section-title" style="opacity:1;transform:none;">SMB Directors</h2>
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 2rem; margin-top: 1rem;">
 
-      <div style="border: 1px solid rgba(201,168,76,0.4); padding: 2rem; background: #E8D5A8; opacity:1;">
+      <div style="border: 1px solid rgba(201,168,76,0.4); padding: 2rem; background: var(--field-bg); opacity:1;">
         <div style="display:flex; align-items:flex-start; gap:1.25rem; margin-bottom:1rem;">
           <img src="images/directors/director-lisa.jpg" loading="lazy" alt="Lisa Sanderson" style="width:110px; height:130px; object-fit:cover; object-position:top; display:block; border:1px solid rgba(201,168,76,0.2); flex-shrink:0;">
           <div>
@@ -1930,7 +1934,7 @@
         <div style="font-family:'Cormorant Garamond', serif; font-size:1rem; color: var(--cream-dim); line-height:1.7; border-top:1px solid rgba(201,168,76,0.1); padding-top:1rem;">Originally from Prince Edward Island, Lisa Sanderson earned her Music Education degree from the University of Prince Edward Island. She has been a member of the UPEI Wind Symphony (3 years principal trumpet), UPEI Jazz Ensemble, UPEI Brass Ensemble, Confederation Centre Brass, PEI Symphony, as well as performed several solo recitals. Lisa plays trumpet in the 8-piece funk band, What the Funk. She moved to Saint John in 2003 to begin teaching at Harbour View High School where she has since developed a very successful Instrumental Music Program.</div>
       </div>
 
-      <div style="border: 1px solid rgba(201,168,76,0.4); padding: 2rem; background: #E8D5A8; opacity:1;">
+      <div style="border: 1px solid rgba(201,168,76,0.4); padding: 2rem; background: var(--field-bg); opacity:1;">
         <div style="display:flex; align-items:flex-start; gap:1.25rem; margin-bottom:1rem;">
           <img src="images/directors/director-jon.jpg" loading="lazy" alt="Jon Fisher" style="width:110px; height:130px; object-fit:cover; object-position:top; display:block; border:1px solid rgba(201,168,76,0.2); flex-shrink:0;">
           <div>
