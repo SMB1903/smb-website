@@ -68,6 +68,39 @@ for gone in ["admin", ".github/workflows/compress-images.yml", "CMS_SETUP.md", "
     if os.path.exists(os.path.join(ROOT, gone)):
         fails.append(f"retired path still present: {gone}")
 
+# Newsletter: sign-ups go straight to EmailOctopus (one embed, exactly once — EmailOctopus says a
+# duplicated embed breaks the form), inside the #newsletter box; the old Formspree checkbox is gone.
+EO_FORM = "44091ea8-fbe3-11f1-9bcc-4dd05d4f9e50"
+class Newsletter(HTMLParser):
+    def __init__(self):
+        super().__init__(); self.box_depth = 0; self.embeds = []; self.form_inputs = []; self.in_form = False
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "div" and a.get("id") == "newsletter": self.box_style = (a.get("style") or "").replace(" ", "").lower()
+        if tag == "div" and (self.box_depth or a.get("id") == "newsletter"): self.box_depth += 1
+        if tag == "script" and "eomail" in (a.get("src") or ""):
+            self.embeds.append((a.get("src"), a.get("data-form"), self.box_depth > 0))
+        if tag == "form" and "contact-form" in (a.get("class") or ""): self.in_form = True
+        if tag == "input" and self.in_form: self.form_inputs.append(a.get("name"))
+    def handle_endtag(self, tag):
+        if tag == "form": self.in_form = False
+        if tag == "div" and self.box_depth: self.box_depth -= 1
+nl = Newsletter(); nl.feed(open(os.path.join(ROOT, "index.html"), encoding="utf-8").read())
+if len(nl.embeds) != 1:
+    fails.append(f"index.html: expected exactly 1 EmailOctopus embed, found {len(nl.embeds)}")
+for src, form_id, boxed in nl.embeds:
+    if src != f"https://eomail5.com/form/{EO_FORM}.js" or form_id != EO_FORM:
+        fails.append(f"index.html: EmailOctopus embed points at the wrong form: {src} / {form_id}")
+    if not boxed: fails.append("index.html: EmailOctopus embed is not inside the #newsletter box")
+# EmailOctopus draws its description and thank-you text in dark ink, and this site's --cream is
+# dark maroon (#3D0000) — so the box must be a literal light background or the text vanishes.
+if "background:#ffffff" not in getattr(nl, "box_style", ""):
+    fails.append("index.html: #newsletter box must have a light (#FFFFFF) background; EmailOctopus text is dark")
+if "newsletter" in nl.form_inputs:
+    fails.append("index.html: contact form still has the old Formspree newsletter checkbox")
+if not nl.form_inputs or "email" not in nl.form_inputs:
+    fails.append("index.html: contact form (Formspree) lost its email field")
+
 checked = f"checked {len(PAGES)} pages"
 if fails:
     print("\n".join(fails)); print(f"FAIL ({len(fails)}) — {checked}"); sys.exit(1)
